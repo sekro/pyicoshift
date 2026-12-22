@@ -67,6 +67,8 @@ def interpolate_nan(signals):
         logging.debug('signal size and signal' + str(signals.size) + str(signals))
         x = np.arange(signals.size)
         mask = np.isfinite(signals)
+        if not np.any(mask):
+            raise ValueError('Cannot interpolate signal - all values are NaN')
         return np.interp(x, x[mask], signals[mask])
     elif signals.ndim == 2:
         nan_free_signals = []
@@ -75,6 +77,8 @@ def interpolate_nan(signals):
             logging.debug('signal size and signal'+str(signal.size)+str(signal))
             x = np.arange(signal.size)
             mask = np.isfinite(signal)
+            if not np.any(mask):
+                raise ValueError('Cannot interpolate signal - all values are NaN')
             nan_free_signals.append(np.interp(x, x[mask], signal[mask]))
         return np.array(nan_free_signals)
     else:
@@ -88,9 +92,12 @@ def get_fill_matrix(signals: np.ndarray, fill_type: str) -> np.ndarray:
     :param fill_type:
     :return:
     """
-    if isinstance(signals, np.ndarray) and isinstance(fill_type, str):
-        if signals.ndim != 2 and fill_type.lower() not in ['nan', 'zero', 'adjacent']:
-            raise ValueError('Invalid input')
+    if not isinstance(signals, np.ndarray) or not isinstance(fill_type, str):
+        raise ValueError('signals and fill_type have to be of type numpy.ndarray and str')
+    if signals.ndim != 2:
+        raise ValueError('signals dimension not 2')
+    if fill_type.lower() not in ['nan', 'zero', 'adjacent']:
+        raise ValueError('Invalid fill_type - has to be one of: nan, zero, adjacent')
     if fill_type.lower() == 'nan':
         fill = np.tile(np.nan, (signals.shape[0], 2))
         logging.info('Using fill with numpy.nan')

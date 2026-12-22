@@ -341,15 +341,12 @@ class Icoshift:
             print('Warning: overwriting existing target')
         if isinstance(value, np.ndarray):
             if value.ndim == 1:
-                if self._signal_length == value.shape[0]:
-                    self._target = value
-                    self._target_mode = 'user_defined'
-                elif self._signal_length:
-                    self._target = value
-                    self._target_mode = 'user_defined'
-                    self._signal_length = value.shape[0]
-                else:
+                if self._signal_length and self._signal_length != value.shape[0]:
                     raise ValueError('Length of target vector does not match sample vectors')
+                self._target = value
+                self._target_mode = 'user_defined'
+                if not self._signal_length:
+                    self._signal_length = value.shape[0]
             else:
                 raise ValueError('Target vector has more than 1 dimension')
         elif isinstance(value, str):
@@ -547,8 +544,8 @@ class Icoshift:
                                 shifts, scores, n = self._max_shift_correction_mode_switch.get(
                                     self._max_shift_correction_mode)(
                                     target, signals)
-                                logging.debug('found shifts with [shifts, scores, n]: ', str(shifts), str(scores),
-                                              str(n))
+                                logging.debug('found shifts with [shifts, scores, n]: %s %s %s',
+                                              str(shifts), str(scores), str(n))
                                 # only shift interval and add now if not reference region align
                                 if self._align_mode != 'shift_relative_to_region':
                                     self._shifted_signals_in_intervals.append(
@@ -808,12 +805,12 @@ class Icoshift:
                 [0, 0, 0, 2, 3, 2, 0, 0, 2, 1, 2, np.nan, 3, 4, 2, 3, 2, 0, 2, 3, 2],
                 [0, 0, 2, 3, 2, 0, 0, 2, 3, 1, 2, np.nan, 3, 4, 3, 2, 0, 2, 3, 2, 0],
                 [0, 2, 3, 2, 0, 0, 2, 3, 2, 1, 2, np.nan, 3, 4, 2, 0, 2, 3, 2, 0, 1],
-            ]).astype(np.float)
+            ]).astype(float)
             self._signal_length = self._signals[0].shape[0]
         elif use_set == 2:
             self._signals = np.array([[np.nan, 0, 0, 0, 0, 0, 0, 1, 2, 4, 8, 4, 2, 1, 0, 0],
                                       [np.nan, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 4, 8, 4, 2, 1],
-                                      [0, 1, 2, 4, 8, 4, 2, 1, 0, 0, 0, 0, 0, 0, 0, np.nan]]).astype(np.float)
+                                      [0, 1, 2, 4, 8, 4, 2, 1, 0, 0, 0, 0, 0, 0, 0, np.nan]]).astype(float)
 
-            self._target = np.array([0, 0, 0, 0, 0, 1, 2, 4, 8, 4, 2, 1, 0, 0, 0, 0]).astype(np.float)
+            self._target = np.array([0, 0, 0, 0, 0, 1, 2, 4, 8, 4, 2, 1, 0, 0, 0, 0]).astype(float)
             self._signal_length = self._signals[0].shape[0]
