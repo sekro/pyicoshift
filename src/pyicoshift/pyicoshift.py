@@ -781,13 +781,13 @@ class Icoshift:
         for i in range(0, self._max_shift_find_iterations):
             shifts, scores = ccfftshift(target, signals,
                                         -n, n)
-            if np.max(shifts) < n:
+            if np.max(np.abs(shifts)) < n:
                 logging.info('Found optimal max shift %i in iteration %i using mode %s' % (
                     n, i, self._max_shift_correction_mode))
                 break
-            if i == self._max_shift_find_iterations:
-                logging.warning('Reached max interations but did not find optimal max shift')
             n = n + shift_increment
+        else:
+            logging.warning('Reached max iterations but did not find optimal max shift')
         return shifts, scores, n
 
     def _convert_to_datapts(self, value):
