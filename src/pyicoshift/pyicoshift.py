@@ -733,51 +733,40 @@ class Icoshift:
         peaks, _ = find_peaks(signal,
                               prominence=np.max(signal) * self._align_auto_pick_min_peak_height_factor,
                               threshold=np.max(signal) * self._align_auto_pick_min_peak_height_factor * 0.04)
-        #                      height=int(np.max(signal) * self._align_auto_pick_min_peak_height_factor))
-        non_adjacent = False
         split_list = []
-        ignore_intervals_no = []
         last_peak = 0
-        peak = 0
         offset = int(round(self._signal_length * self._align_auto_pick_offset_factor))
         in_cluster_max_dist = int(round(self._signal_length * self._align_auto_pick_max_cluster_dist_factor))
-        i = 0
-        if non_adjacent:
-            for peak in peaks:
-                if last_peak == 0:
-                    split_list.append(peak - offset)
-                    ignore_intervals_no.append(i)
-                    i += 1
-                    last_peak = peak
-                if peak > last_peak + in_cluster_max_dist:
-                    split_list.append(last_peak + offset)
-                    i += 1
-                    ignore_intervals_no.append(i)
-                    split_list.append(peak - offset)
-                    i += 1
+        for peak in peaks:
+            if last_peak == 0:
+                split_list.append(peak - offset)
                 last_peak = peak
-            split_list.append(peak + offset)
-            i += 1
-            ignore_intervals_no.append(i)
-            if self._align_auto_pick_ignore_intervals_between_peak_cluster:
-                self._ignore_intervals_no = ignore_intervals_no
-        else:
-            for peak in peaks:
-                if last_peak == 0:
-                    split_list.append(peak-offset)
-                    last_peak = peak
-                if peak > last_peak + in_cluster_max_dist:
-                    split_list.append(int((last_peak+peak)/2))
-                last_peak = peak
-            split_list.append(peak + offset)
-        return split_list
+            if peak > last_peak + in_cluster_max_dist:
+                split_list.append(int((last_peak + peak) / 2))
+            last_peak = peak
+        if peaks.size:
+            split_list.append(peaks[-1] + offset)
+        # keep only boundaries strictly inside the valid point range and drop duplicates;
+        # out-of-bounds or edge values make np.split produce wrapped/empty interval
+        # slices which break the FFT-based shift search
+        return sorted(set(int(v) for v in split_list if 0 < v < self._signal_length))
 
     # max shift correction functions
 
     def _max_shift_manual(self, target, signals):
+        if self._inputs_in_datapoints:
+            max_shift_pts = self._max_shift_correction
+        else:
+            # inputs given in units - convert max_shift to datapoints like the interval inputs
+            if self._unit_to_sample_point_map is None:
+                raise RuntimeError('Inputs in units set but no unit to data points map set')
+            max_shift_pts = self._convert_length_to_datapts(self._max_shift_correction)
+            if max_shift_pts < 1:
+                raise ValueError('max_shift %s converts to less than 1 datapoint - provide a larger value'
+                                 % str(self._max_shift_correction))
         shifts, scores = ccfftshift(target, signals,
-                                    -self._max_shift_correction, self._max_shift_correction)
-        return shifts, scores, self._max_shift_correction
+                                    -max_shift_pts, max_shift_pts)
+        return shifts, scores, max_shift_pts
 
     def _max_shift_best(self, target, signals):
         return self._find_shift_loop(target, signals, self._best_shift_find_increment)
