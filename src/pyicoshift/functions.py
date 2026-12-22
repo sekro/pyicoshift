@@ -180,6 +180,8 @@ def ccfftshift(target: np.ndarray,
                 logging.debug('Created copies of inputs signals and target - should not create mem leak')
                 # mP, nP = nT
                 n_signals, signal_length = signals.shape
+                if signal_length < 1:
+                    raise ValueError('Cannot shift empty signals/intervals (length 0 datapoints)')
     else:
         raise ValueError('Target and signals have to be numpy.ndarrays')
 
