@@ -23,3 +23,11 @@ pip install pyicoshift
 Instance a new object of the class Icoshift, asign signals, choose intervals and target mode, call run()
 ; see scripts in test folder for some examples
 
+ 
+## Changes
+
+### 0.0.4
+ * Fixed out-of-bounds interval boundaries in auto_pick interval picking
+ * Added guard against empty signal intervals in the shift calculation
+ * max_shift is now converted from units to datapoints when input_type is set to units
+ * Various input validation fixes; compatibility with numpy 1.24+
